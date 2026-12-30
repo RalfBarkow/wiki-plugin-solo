@@ -1,3 +1,5 @@
+import { picture } from './picture.js'
+
 // What the page and its dialog take from each other. Both build a new object from the parts
 // they know, so nothing else gets through. The answer is null when a message is not for us.
 const text = value => typeof value == 'string'
@@ -57,8 +59,8 @@ export function fromOpener({ data, origin, source }) {
 }
 
 // in the page: a request from the dialog it opened
-export function fromDialog({ data, origin, source }) {
-  if (!source || origin !== window.origin) return null
+export function fromDialog({ data, origin, source }, dialog) {
+  if (!source || source !== dialog || origin !== window.origin) return null
   return attempt(() => {
     need(source.opener === window && source.location.pathname === '/plugins/solo/dialog/')
     const { action, pageKey, keepLineup, title, context, page } = data
@@ -72,7 +74,12 @@ export function fromDialog({ data, origin, source }) {
     need(action == 'showResult' && text(page.title))
     const story = page.story
       .filter(item => ['paragraph', 'html', 'solo'].includes(item?.type) && text(item.text) && text(item.id))
-      .map(({ type, id, text, aspects }) => ({ type, id, text, ...(aspects && { aspects: readAspects(aspects) }) }))
+      .map(({ type, id, text, aspects }) => ({
+        type,
+        id,
+        text: type == 'html' ? picture(text) : text,
+        ...(aspects && { aspects: readAspects(aspects) }),
+      }))
     const copy = structuredClone({ title: page.title, story })
     return { ...request, page: { ...copy, journal: [{ type: 'create', date: Date.now(), item: { ...copy } }] } }
   })

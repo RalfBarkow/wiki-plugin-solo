@@ -99,6 +99,16 @@ async function link(url) {
   return lines.map(line => JSON.parse(line))
 }
 
+// the dialog that this page opened last, the only one it listens to
+let dialog = null
+
+function show(batch) {
+  const popup = (dialog = window.open('/plugins/solo/dialog/#', 'solo', 'popup,height=720,width=1280'))
+  const send = () => popup.postMessage(batch, window.origin)
+  if (popup.location.pathname != '/plugins/solo/dialog/') popup.addEventListener('load', send, { once: true })
+  else send()
+}
+
 async function emit($item, item) {
   const pageKey = $item.parents('.page').data('key')
   const parsed = parse($item, item)
@@ -120,19 +130,7 @@ async function emit($item, item) {
         view in solo
       </button></p>`)
   $item.find('button').on('click', () => {
-    const doing = { type: 'batch', sources: todo, pageKey }
-    const popup = window.open('/plugins/solo/dialog/#', 'solo', 'popup,height=720,width=1280')
-    if (popup.location.pathname != '/plugins/solo/dialog/') {
-      popup.addEventListener(
-        'load',
-        () => {
-          popup.postMessage(doing, window.origin)
-        },
-        { once: true },
-      )
-    } else {
-      popup.postMessage(doing, window.origin)
-    }
+    show({ type: 'batch', sources: todo, pageKey })
   })
 }
 
@@ -143,7 +141,7 @@ function bind($item, item) {
 }
 
 function soloListener(event) {
-  const request = fromDialog(event)
+  const request = fromDialog(event, dialog)
   if (wiki.debug) console.log('soloListener', { event, request })
   if (!request) return
   const { action, keepLineup, pageKey, title, context, page } = request
@@ -176,7 +174,7 @@ if (typeof window !== 'undefined' && window !== null) {
 }
 
 if (typeof window !== 'undefined' && window !== null) {
-  window.plugins.solo = { emit, bind }
+  window.plugins.solo = { emit, bind, show }
 }
 
 export const solo = typeof window == 'undefined' ? { expand: markup } : undefined

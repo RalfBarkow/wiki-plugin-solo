@@ -19,7 +19,7 @@ const graph = () => ({
 })
 
 suite('the page', () => {
-  let window, done, dialog
+  let window, done, dialog, sent
   const link = { action: 'doInternalLink', title: 'Some Page', context: ['a.test'], pageKey: 'k', keepLineup: true }
   const page = { title: 'New', story: [{ type: 'paragraph', id: '1', text: 'x' }] }
   before(async () => {
@@ -38,7 +38,10 @@ suite('the page', () => {
   })
   beforeEach(() => {
     done = []
-    dialog = { opener: window, location: new URL(url) }
+    dialog = { opener: window, location: new URL(url), postMessage: data => sent.push(data) }
+    sent = []
+    window.open = () => dialog
+    window.plugins.solo.show?.({ type: 'batch', sources: [] })
   })
   test('follows the dialog it opened', () => {
     send(window, link, dialog)
@@ -50,6 +53,44 @@ suite('the page', () => {
     send(window, { action: 'showResult', keepLineup: true, page: { ...page, story } }, dialog)
     assert.equal(done.length, 1)
     assert.deepEqual(done[0].story, page.story)
+  })
+  test('takes only a cleaned picture as HTML', () => {
+    const svg =
+      '<svg viewBox="0 0 9 9"><g class="node"><a data-title="X" xlink:title="title: X"><text>x</text></a></g></svg>'
+    const odd =
+      '<svg onload="x()"><script>x()</script><a xlink:href="javascript:x()"><text>x</text></a></svg><img src=x>'
+    const story = [svg, odd].map((text, i) => ({ type: 'html', id: `${i}`, text }))
+    send(window, { action: 'showResult', page: { ...page, story } }, dialog)
+    const [kept, cleaned] = done[0].story.map(
+      item => new window.DOMParser().parseFromString(item.text, 'text/html').body,
+    )
+    assert.equal(kept.querySelector('svg').getAttribute('viewBox'), '0 0 9 9')
+    assert.equal(kept.querySelector('.node a').dataset.title, 'X')
+    assert.equal(kept.querySelector('a').getAttribute('xlink:title'), 'title: X')
+    assert.equal(cleaned.innerHTML, '<svg><a><text>x</text></a></svg>')
+  })
+  test('sends to the dialog, new or open, and follows the one it opened last', () => {
+    assert.equal(sent.length, 1)
+    const first = dialog
+    let load
+    dialog = {
+      ...first,
+      location: { pathname: 'blank' },
+      addEventListener: (type, handler) => (load = handler),
+    }
+    window.plugins.solo.show({ type: 'batch', sources: [] })
+    assert.equal(sent.length, 1)
+    dialog.location = first.location
+    load()
+    assert.equal(sent.length, 2)
+    send(window, link, first)
+    assert.deepEqual(done, [])
+    send(window, link, dialog)
+    assert.deepEqual(done, ['Some Page'])
+  })
+  test('ignores a dialog that it did not open itself', () => {
+    send(window, link, { ...dialog })
+    assert.deepEqual(done, [])
   })
   test('ignores a dialog that another window opened', () => {
     send(window, link, { ...dialog, opener: {} })
