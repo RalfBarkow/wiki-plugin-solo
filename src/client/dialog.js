@@ -3,6 +3,7 @@
 import { line, curveNatural } from 'd3-shape'
 import svgPanZoom from '@dash14/svg-pan-zoom'
 import { Graphviz } from '@hpcc-js/wasm-graphviz'
+import { fromOpener } from './message.js'
 import { expand, safe, quoted } from './text.js'
 import { picture } from './picture.js'
 
@@ -15,13 +16,11 @@ let specialclicks = null
 let specialgraph = null
 
 window.addEventListener('message', event => {
-  // the Wiki that opened this dialog, no other site
-  if (event.origin !== window.origin || !Array.isArray(event.data?.sources)) return
+  const data = fromOpener(event)
+  if (!data) return
   specialclicks = null
   specialgraph = null
   document.querySelector('#trail').innerText = 'trail'
-  const data = event.data
-  console.log({ data })
   pageKey = data.pageKey
   beam.splice(0)
   window.beamlist.querySelectorAll('input[type=checkbox]:checked').forEach(elem => (elem.checked = false))

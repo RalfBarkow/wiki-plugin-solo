@@ -1,4 +1,5 @@
 import { expand } from './text.js'
+import { fromDialog } from './message.js'
 
 // const delay = time => new Promise(res => setTimeout(res, time))
 
@@ -142,28 +143,10 @@ function bind($item, item) {
 }
 
 function soloListener(event) {
-  if (!event.data || event.origin !== window.origin) return
-  const { data } = event
-  if (data?.action == 'publishSourceData' && data?.name == 'aspect') {
-    if (wiki.debug) console.log('soloListener - source update', { event, data })
-    return
-  }
-
-  // only continue if event is from a solo popup.
-  // events from a popup window will have an opener
-  // ensure that the popup window is one of ours
-
-  if (!event.source.opener || event.source.location.pathname !== '/plugins/solo/dialog/') {
-    if (wiki.debug) {
-      console.log('soloListener - not for us', { event })
-    }
-    return
-  }
-  if (wiki.debug) {
-    console.log('soloListener - ours', { event })
-  }
-
-  const { action, keepLineup = false, pageKey = null, title = null, context = null, page = null } = data
+  const request = fromDialog(event)
+  if (wiki.debug) console.log('soloListener', { event, request })
+  if (!request) return
+  const { action, keepLineup, pageKey, title, context, page } = request
 
   let $page = null
   if (pageKey != null) {
@@ -180,20 +163,16 @@ function soloListener(event) {
       wiki.showResult(wiki.newPage(page), options)
       break
     }
-    // default:
-    // console.error({ where:'soloListener', message: "unknown action", data })
   }
 }
 
 if (typeof window !== 'undefined' && window !== null) {
   // moduleLoaded = import('/plugins/graphviz/graphviz-viewer.js');
   // window.plugins.graphviz = {emit, bind};
-  // Mech has the same listener; with both, every click in the dialog would count twice
-  if (window.soloListener == null) {
-    console.log('**** Adding solo listener')
-    window.soloListener = soloListener
-    window.addEventListener('message', soloListener)
-  }
+  // Mech may have added its own copy; with both, every click in the dialog would count twice
+  window.removeEventListener('message', window.soloListener)
+  window.soloListener = soloListener
+  window.addEventListener('message', soloListener)
 }
 
 if (typeof window !== 'undefined' && window !== null) {
