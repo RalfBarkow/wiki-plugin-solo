@@ -1,3 +1,15 @@
-Gruntfile.js
+coverage
+cve-report
+scripts
+src
 test
+meta-client.json
+eslint.config.js
+.github
+.prettier*
+.vscode
+.zed
+assets
+commons
+recycle
 status
