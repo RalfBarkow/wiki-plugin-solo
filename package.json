@@ -17,17 +17,22 @@
   "scripts": {
     "build": "npm run clean; npm run test; node --no-warnings scripts/build-client.js",
     "about": "wiki -p 3010 -d . --security_legacy",
-    "clean": "rm client/solo.js client/solo.js.map",
+    "clean": "rm -f client/solo.js client/solo.js.map client/dialog/dialog.js client/dialog/dialog.js.map",
     "clean-about": "rm -r assets commons recycle status",
     "prettier:format": "prettier --write './**/*.js'",
     "prettier:check": "prettier --check ./**/*.js",
     "test": "node --test"
   },
   "devDependencies": {
+    "@dash14/svg-pan-zoom": "4.1.0",
     "@eslint/js": "^10.0.1",
+    "@hpcc-js/wasm-graphviz": "1.32.1",
+    "d3-shape": "3.2.1",
+    "dompurify": "3.5.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
+    "jsdom": "26.1.0",
     "prettier": "^3.10.1"
   },
   "license": "MIT",

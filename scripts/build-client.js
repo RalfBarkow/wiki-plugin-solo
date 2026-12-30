@@ -6,7 +6,7 @@ const version = packJSON.version
 const now = new Date()
 
 let results = await esbuild.build({
-  entryPoints: ['src/client/solo.js'],
+  entryPoints: { solo: 'src/client/solo.js', 'dialog/dialog': 'src/client/dialog.js' },
   bundle: true,
   banner: {
     js: `/* wiki-plugin-solo - ${version} - ${now.toUTCString()} */`,
@@ -15,7 +15,7 @@ let results = await esbuild.build({
   sourcemap: true,
   logLevel: 'info',
   metafile: true,
-  outfile: 'client/solo.js',
+  outdir: 'client',
 })
 
 await fs.writeFile('meta-client.json', JSON.stringify(results.metafile))

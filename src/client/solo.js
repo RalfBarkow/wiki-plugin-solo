@@ -1,11 +1,10 @@
+import { expand } from './text.js'
+
 // const delay = time => new Promise(res => setTimeout(res, time))
 
-function expand(text) {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\*(.+?)\*/g, '<i>$1</i>')
+// text from a page as HTML, with *emphasis*
+function markup(text) {
+  return expand(text).replace(/\*(.+?)\*/g, '<i>$1</i>')
 }
 
 function lineup($item) {
@@ -52,7 +51,7 @@ function parse($item, { text, aspects = [] }) {
       } else if ((m = line.match(/^LINK (\w+) (https?:\S+.jsonl)$/))) {
         const graph = link(absolute(m[2])).then(aspects => ({ source: m[1], aspects }))
         graphs.push(graph)
-        line = `LINK <a href="${absolute(m[2])}" target=_blank>${m[1]} <img src="/images/external-link-ltr-icon.png"></a>`
+        line = `LINK <a href="${expand(absolute(m[2]))}" target=_blank>${m[1]} <img src="/images/external-link-ltr-icon.png"></a>`
       } else if ((m = line.match(/^LINEUP$/))) {
         const sources = lineup($item)
         graphs.push(...sources)
@@ -62,10 +61,10 @@ function parse($item, { text, aspects = [] }) {
       } else if ((m = line.match(/^INCLUDED(.*)$/))) {
         const source = m[1].trim() || 'included'
         graphs.push({ source, aspects })
-        line = `INCLUDED${m[1]}<br> &nbsp;
+        line = `INCLUDED${expand(m[1])}<br> &nbsp;
           ${aspects.length} aspects`
       } else {
-        line = `<font color=gray>${expand(line)}</font>`
+        line = `<font color=gray>${markup(line)}</font>`
       }
 
       return line
@@ -143,7 +142,7 @@ function bind($item, item) {
 }
 
 function soloListener(event) {
-  if (!event.data) return
+  if (!event.data || event.origin !== window.origin) return
   const { data } = event
   if (data?.action == 'publishSourceData' && data?.name == 'aspect') {
     if (wiki.debug) console.log('soloListener - source update', { event, data })
@@ -189,7 +188,8 @@ function soloListener(event) {
 if (typeof window !== 'undefined' && window !== null) {
   // moduleLoaded = import('/plugins/graphviz/graphviz-viewer.js');
   // window.plugins.graphviz = {emit, bind};
-  if (typeof window.soloListener !== 'undefined' || window.soloListener == null) {
+  // Mech has the same listener; with both, every click in the dialog would count twice
+  if (window.soloListener == null) {
     console.log('**** Adding solo listener')
     window.soloListener = soloListener
     window.addEventListener('message', soloListener)
@@ -200,4 +200,4 @@ if (typeof window !== 'undefined' && window !== null) {
   window.plugins.solo = { emit, bind }
 }
 
-export const solo = typeof window == 'undefined' ? { expand } : undefined
+export const solo = typeof window == 'undefined' ? { expand: markup } : undefined

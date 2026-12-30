@@ -1,6 +1,8 @@
 assets
 client/solo.js
 client/solo.js.map
+client/dialog/dialog.js
+client/dialog/dialog.js.map
 commons
 coverage
 cve-report
